@@ -24,7 +24,7 @@ by default**, on Linux, macOS, Windows, and WSL.
 flowchart TD
   Q{Who should see wgm?} -->|Just me, everywhere| U[User / global install]
   Q -->|This repo / my team| P[Project install]
-  U --> UA["~/.agents/skills/wgm  (+ ~/.claude, ~/.copilot if present)"]
+  U --> UA["~/.agents/skills/wgm  (+ ~/.claude, ~/.copilot, ~/.otto if present)"]
   P --> PA[".agents/skills/wgm in the project  (+ ./.claude)"]
 ```
 
@@ -80,7 +80,7 @@ curl -fsSL https://raw.githubusercontent.com/agent-frontier/wgm/main/scripts/ins
 git clone https://github.com/agent-frontier/wgm && cd wgm
 ./scripts/install.sh                    # user scope, auto-detect clients (default)
 ./scripts/install.sh --project          # into ./.agents/skills (+ ./.claude)
-./scripts/install.sh --client all       # agents + claude + copilot
+./scripts/install.sh --client all       # agents + claude + copilot + otto
 ./scripts/install.sh --method symlink    # symlink instead of copy (dev-friendly)
 ./scripts/install.sh --dry-run          # preview only
 ./scripts/install.sh --uninstall        # remove again
@@ -103,7 +103,7 @@ rescan skills on startup or workspace reload.
 |---|---|
 | `--user` / `-User` | Install into your home dir (default). |
 | `--project` / `-Project` | Install into the current working directory. |
-| `--client NAME` / `-Client NAME` | `agents`, `claude`, `copilot`, `all`, or `auto` (default). |
+| `--client NAME` / `-Client NAME` | `agents`, `claude`, `copilot`, `otto`, `all`, or `auto` (default). |
 | `--dir PATH` / `-Dir PATH` | Install into `PATH/wgm` explicitly. |
 | `--method copy\|symlink` / `-Method` | Copy (default) or symlink/junction. |
 | `--dry-run` / `-DryRun` | Print actions; change nothing. |
@@ -116,8 +116,8 @@ rescan skills on startup or workspace reload.
 | — / `-NoWsl` | (Windows) do not delegate to WSL; install natively. |
 | — / `-WslDistro NAME` | (Windows) delegate to a specific WSL distro (default: your default distro). |
 
-`auto` always includes the cross-client `.agents/skills` location and adds `~/.claude` or
-`~/.copilot` when those client homes already exist.
+`auto` always includes the cross-client `.agents/skills` location and adds `~/.claude`,
+`~/.copilot` or `~/.otto` (`$OTTO_HOME`) when those client homes already exist.
 
 **Self-fetch overrides** (for piped installs): `WGM_REF` (branch/tag/sha, same as `--ref`/`-Ref`),
 `WGM_REPO` (`owner/name` of a fork), and `WGM_TARBALL_URL` (an explicit `.zip`/`.tar.gz` URL, e.g. a
@@ -129,10 +129,10 @@ toggles Windows-home auto-detection.
 
 ## Where it lands
 
-| Scope | Cross-client (default) | Claude | Copilot CLI |
-|---|---|---|---|
-| **User** (`~` / `%USERPROFILE%`) | `~/.agents/skills/wgm` | `~/.claude/skills/wgm` | `~/.copilot/skills/wgm` |
-| **Project** (`./`) | `./.agents/skills/wgm` | `./.claude/skills/wgm` | via `.agents/skills` |
+| Scope | Cross-client (default) | Claude | Copilot CLI | Otto |
+|---|---|---|---|---|
+| **User** (`~` / `%USERPROFILE%`) | `~/.agents/skills/wgm` | `~/.claude/skills/wgm` | `~/.copilot/skills/wgm` | `~/.otto/skills/wgm` |
+| **Project** (`./`) | `./.agents/skills/wgm` | `./.claude/skills/wgm` | via `.agents/skills` | via `.agents/skills` |
 
 The `.agents/skills/` path is the cross-client convention: skills installed there are visible to any
 compliant client, so it is the safest default.
@@ -149,7 +149,7 @@ select a host client, the installer also writes that host's role files where the
 
 The cross-client column is empty on purpose: the Agent Skills standard defines skills, not
 subagents, so there is no directory to write to and wgm invents none. Those clients — and any host
-without a subagent primitive, such as Pi — get the portable skill plus wgm's explicit fallback:
+without a subagent primitive, such as Pi or [Otto](../../references/otto.md) — get the portable skill plus wgm's explicit fallback:
 `scripts/audit.sh` for the docs-audit swarm. Correctness still requires two independent non-author
 review passes: use separate fresh reviewer invocations or an independent human handoff; if unavailable,
 the gate is blocked. Inline ruggedness is a distinct permitted fallback, not correctness self-review.

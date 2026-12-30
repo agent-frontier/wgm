@@ -108,6 +108,7 @@ That is deliberate — it means the gate survives on hosts that cannot dispatch 
 - **If independent review is unavailable, the gate is blocked.** Without native dispatch, hand the
   bounded diff, spec/acceptance criteria, exact validation evidence, and ruggedness verdict to
   separate fresh non-author reviewer invocations (one per pass) or independent human reviewers.
+  [Running wgm on Otto](otto.md) has a worked command for one process per reviewer.
   Record their identities, scope, verdicts, dissent, and whether review independence was
   `same-family` (a fresh session on the same model family, which catches context rot) or
   `cross-family` (a different model family, which also catches shared model blind spots — adapted from

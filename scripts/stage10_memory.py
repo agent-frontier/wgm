@@ -56,6 +56,7 @@ HARNESS_BINARIES = {
     "gemini-cli": "gemini",
     "cursor": "agent",
     "opencode": "opencode",
+    "otto": "otto",
     "aider": "aider",
     "windsurf": "windsurf",
 }

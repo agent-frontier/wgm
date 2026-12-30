@@ -85,6 +85,7 @@ insert_above_last_line() {
 TILDE='~'   # documented paths are written with a literal tilde; keep shellcheck from "helping".
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/wgm-adapters-test.XXXXXX")"
+unset OTTO_HOME   # outranks the throwaway HOME below, and --client all installs for Otto too
 trap 'rm -rf "$WORK"' EXIT
 
 # Frontmatter `name:` of a file, leading --- block only.

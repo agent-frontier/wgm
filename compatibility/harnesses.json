@@ -340,6 +340,53 @@
       "notes": "Skill discovery is unusually well documented; the flag surface for unattended runs is the unverified part."
     },
     {
+      "id": "otto",
+      "name": "Otto",
+      "status": "Degraded",
+      "skill_discovery": {
+        "paths": [
+          "~/.otto/skills/",
+          ".agents/skills/",
+          ".otto/skills/"
+        ],
+        "verification": "verified",
+        "notes": "Otto does not read ~/.agents/skills/ at user scope, so scripts/install.sh writes ~/.otto/skills/wgm (or $OTTO_HOME/skills/wgm). Project directories are read only in a folder the person trusts. `otto skills` lists what a session is told about; observed on Linux with Otto 0.1.5."
+      },
+      "invocation": {
+        "command": "otto -p \"PROMPT\"",
+        "non_interactive": true,
+        "verification": "documented",
+        "notes": "Documented in Otto's usage guide: the summary goes to stdout, activity to stderr, exit 0/1/2/130. Otto has no approval prompt or sandbox, so there is no permission flag to add; put the boundary outside it (loop.sh --devcontainer). No wgm run through it is recorded."
+      },
+      "subagents": {
+        "capability": "none",
+        "notes": "By design: Otto's contributor rules exclude a sub-agent tool. A model in Otto can still start `otto -p` from bash, which is a separate fresh session (references/otto.md)."
+      },
+      "missing_capability": "Host-dispatched subagents — the two-stage role swarm and the five-role docs-audit swarm have no host primitive to launch.",
+      "fallback": "Require two independent non-author review passes via separate fresh reviewer invocations or an independent human handoff; the gate is blocked if unavailable. On Otto each pass is its own `otto -p` process given the role file and a pinned commit (references/otto.md). Preserve dissent; inline ruggedness remains separate. scripts/audit.sh dispatches the docs-audit roles through the same command.",
+      "adapter": {
+        "status": "kernel-only",
+        "notes": "Otto has no agent-definition format, so there is nothing to translate and compatibility/agent-adapters.json records no Otto target. The canonical role files inside the installed skill are read directly by path."
+      },
+      "os_evidence": {
+        "linux": "partial — installation and skill discovery observed under WSL2; no recorded wgm journey",
+        "macos": "unverified — no recorded wgm journey",
+        "windows": "unverified — Otto does not run natively on Windows; use WSL2"
+      },
+      "sources": [
+        "https://github.com/agent-frontier/otto/blob/main/docs/usage.md",
+        "https://github.com/agent-frontier/otto/blob/main/CONTRIBUTING.md"
+      ],
+      "evidence": [
+        {
+          "kind": "discovery",
+          "ref": "scripts/install.sh, scripts/test-install.sh (T18), `otto skills`",
+          "detail": "After an install into a throwaway OTTO_HOME, Otto 0.1.5 listed wgm, teach-me, quiz-me, and rugged from its own skills directory."
+        }
+      ],
+      "notes": "Discovery is observed; invocation is documented and no journey is recorded. The missing subagent primitive is deliberate, so Degraded is the ceiling until that changes."
+    },
+    {
       "id": "aider",
       "name": "Aider",
       "status": "Degraded",
