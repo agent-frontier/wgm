@@ -5,7 +5,7 @@ license: MIT
 compatibility: Optional Podman or Docker for containerized validation; the external swarm requires Git, and its optional jj backend needs jj 0.46.0+ and Git with worktree add --orphan.
 metadata:
   author: Agent Frontier Store
-  version: "0.5.1"
+  version: "0.6"
 ---
 
 # wgm
