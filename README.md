@@ -74,7 +74,7 @@ irm https://raw.githubusercontent.com/agent-frontier/wgm/main/scripts/install.ps
 ```
 
 Both default to a **user-level** install into the cross-client `~/.agents/skills/wgm`, plus any
-client dirs they detect (`~/.claude`, `~/.copilot`). The piped script self-fetches the repo (so it
+client dirs they detect (`~/.claude`, `~/.copilot`, `~/.otto`). The piped script self-fetches the repo (so it
 must be **public**); it installs `main` by default — pin a branch, tag, or `latest` (the newest
 published release) with `WGM_REF` / `--ref`, where a tag or `latest` installs the validated release
 tarball. For all flags, clone the repo and run the script.
@@ -85,7 +85,7 @@ tarball. For all flags, clone the repo and run the script.
 git clone https://github.com/agent-frontier/wgm && cd wgm
 ./scripts/install.sh                 # user-level, auto-detect clients (default)
 ./scripts/install.sh --project       # into ./.agents/skills (+ ./.claude)
-./scripts/install.sh --client all    # agents + claude + copilot
+./scripts/install.sh --client all    # agents + claude + copilot + otto
 ./scripts/install.sh --dry-run       # preview; change nothing
 ./scripts/install.sh --uninstall     # remove it again
 ```
@@ -98,10 +98,10 @@ pwsh scripts/install.ps1 -Uninstall
 
 ### Where it lands
 
-| Scope | Cross-client (default) | Claude | Copilot CLI |
-|---|---|---|---|
-| **User** (`~` / `%USERPROFILE%`) | `~/.agents/skills/wgm` | `~/.claude/skills/wgm` | `~/.copilot/skills/wgm` |
-| **Project** (`./`) | `./.agents/skills/wgm` | `./.claude/skills/wgm` | via `.agents/skills` |
+| Scope | Cross-client (default) | Claude | Copilot CLI | Otto |
+|---|---|---|---|---|
+| **User** (`~` / `%USERPROFILE%`) | `~/.agents/skills/wgm` | `~/.claude/skills/wgm` | `~/.copilot/skills/wgm` | `~/.otto/skills/wgm` |
+| **Project** (`./`) | `./.agents/skills/wgm` | `./.claude/skills/wgm` | via `.agents/skills` | via `.agents/skills` |
 
 > **WSL ⇄ Windows:** inside WSL the installer also mirrors into your Windows home so Windows-side
 > agents see wgm (skip with `--no-windows`); on Windows with WSL present, `install.ps1` hands off to
@@ -366,7 +366,7 @@ recovery guide](docs/reference/cli-swarm.md#try-the-jj-backend) and [Git vs jj d
 wgm/
 ├── SKILL.md          # the protocol the agent follows
 ├── README.md         # this file
-├── references/       # grilling · ralph-loop · telemetry · stage10-memory · subagents · artifacts · scenarios · scoring · stall-recovery · hard-to-test-domains · gene-transfusion · validation-env · devcontainers · self-improvement · issue-intake · heuristics · docs-audit · adr · trigger-eval · evals · local-models · harness-portability · PLUGIN_PROTOCOL · plugin-integration
+├── references/       # grilling · ralph-loop · telemetry · stage10-memory · subagents · artifacts · scenarios · scoring · stall-recovery · hard-to-test-domains · gene-transfusion · validation-env · devcontainers · self-improvement · issue-intake · heuristics · docs-audit · adr · trigger-eval · evals · local-models · harness-portability · otto · PLUGIN_PROTOCOL · plugin-integration
 ├── compatibility/    # harnesses.json — the per-harness capability/evidence record (gated by scripts/check-harnesses.sh) · agent-adapters.json — the canonical-role -> host-agent-format mapping
 ├── adapters/         # host translations of the role subagents, derived from .github/agents/ by scripts/sync-agent-adapters.sh (claude/agents/ today)
 ├── assets/           # spec · scenario · IMPLEMENTATION_PLAN · AGENTS · constitution · context · memories · genes · docs-audit-report · adr · morning-report · sprint-status · evals · plugin-template · wgm.example.yml · wgm-hive.template.yml · state.toon · devcontainer/ templates

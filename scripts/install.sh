@@ -12,9 +12,10 @@
 # Flags:
 #   --user            install into your home dir (DEFAULT): ~/.agents/skills/wgm (+ detected clients)
 #   --project         install into the current project:     ./.agents/skills/wgm (+ ./.claude)
-#   --client NAME     agents | claude | copilot | all | auto   (default: auto)
-#                       auto = agents + any client whose home dir exists (~/.claude, ~/.copilot)
-#                       all  = agents + claude + copilot
+#   --client NAME     agents | claude | copilot | otto | all | auto   (default: auto)
+#                       auto = agents + any client whose home dir exists (~/.claude, ~/.copilot,
+#                              ~/.otto or $OTTO_HOME)
+#                       all  = agents + claude + copilot + otto
 #   --dir PATH        install into PATH/wgm explicitly (overrides --user/--project/--client).
 #                       Skill only — a bare path names no host, so no role adapters are installed.
 #   --method M        copy | symlink   (default: copy)
@@ -51,9 +52,10 @@
 # actually scans for them:
 #   copilot  user -> ~/.copilot/agents/     project -> .github/agents/
 #   claude   user -> ~/.claude/agents/      project -> .claude/agents/
-# The generic `.agents` client gets NO adapters: the Agent Skills standard defines skills, not
-# subagents. Use scripts/audit.sh for docs audit; correctness needs separate fresh non-author
-# reviewers or a human handoff and is blocked if unavailable. Inline ruggedness is separate.
+# The generic `.agents` client and Otto get NO adapters: the Agent Skills standard defines skills, not
+# subagents, and Otto has no subagent primitive by design (references/otto.md). Use scripts/audit.sh
+# for docs audit; correctness needs separate fresh non-author reviewers or a human handoff and is
+# blocked if unavailable. Inline ruggedness is separate.
 # Ownership is proven, never inferred: every adapter wgm writes ends with a `wgm-role-agent-adapter`
 # marker comment naming the host, the canonical source file, and the adapter version. Ownership is
 # structural, not textual — the marker must be the file's LAST non-blank line (CRLF tolerated), and
@@ -120,7 +122,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-case "$CLIENT" in agents|claude|copilot|all|auto) ;; *) echo "Invalid --client: $CLIENT" >&2; exit 2 ;; esac
+case "$CLIENT" in agents|claude|copilot|otto|all|auto) ;; *) echo "Invalid --client: $CLIENT" >&2; exit 2 ;; esac
 case "$METHOD" in copy|symlink) ;; *) echo "Invalid --method: $METHOD" >&2; exit 2 ;; esac
 
 # ----- resolve / fetch source ----------------------------------------------
@@ -264,16 +266,21 @@ resolve_win_home() {
 }
 
 # ----- resolve client list --------------------------------------------------
+# Otto keeps its files in ~/.otto unless $OTTO_HOME moves them, and reads user skills from there only.
+OTTO_DIR="${OTTO_HOME:-$HOME_DIR/.otto}"
+OTTO_DIR="${OTTO_DIR%/}"
 CLIENTS=()
 case "$CLIENT" in
   agents)  CLIENTS=(agents) ;;
   claude)  CLIENTS=(claude) ;;
   copilot) CLIENTS=(copilot) ;;
-  all)     CLIENTS=(agents claude copilot) ;;
+  otto)    CLIENTS=(otto) ;;
+  all)     CLIENTS=(agents claude copilot otto) ;;
   auto)
     CLIENTS=(agents)
     [[ -d "$HOME_DIR/.claude"  ]] && CLIENTS+=(claude)
     [[ -d "$HOME_DIR/.copilot" ]] && CLIENTS+=(copilot)
+    [[ -d "$OTTO_DIR" ]] && CLIENTS+=(otto)
     ;;
 esac
 
@@ -286,6 +293,14 @@ else
   for c in "${CLIENTS[@]}"; do
     if [[ "$SCOPE" == "project" && "$c" == "copilot" ]]; then
       echo "note: Copilot CLI has no project-level skills dir; .agents/skills covers it — skipping copilot for --project." >&2
+      continue
+    fi
+    if [[ "$c" == "otto" ]]; then
+      if [[ "$SCOPE" == "user" ]]; then
+        TARGETS+=("$OTTO_DIR/skills/wgm")
+      elif [[ ${#CLIENTS[@]} -eq 1 ]]; then
+        TARGETS+=("$BASE/.otto/skills/wgm")
+      fi   # else: Otto reads the project's .agents/skills too, so a second copy would only shadow it
       continue
     fi
     TARGETS+=("$BASE/.$c/skills/wgm")
@@ -353,6 +368,7 @@ if [[ -z "$EXPLICIT_DIR" && "$SCOPE" == "user" && "$IS_WSL" -eq 1 && "$NO_WINDOW
       agents)  WIN_CLIENTS=(agents) ;;
       claude)  WIN_CLIENTS=(claude) ;;
       copilot) WIN_CLIENTS=(copilot) ;;
+      otto)    WIN_CLIENTS=() ;;   # Otto runs inside WSL only: nothing on the Windows side reads it
       all)     WIN_CLIENTS=(agents claude copilot) ;;
       auto)
         WIN_CLIENTS=(agents)
@@ -360,11 +376,11 @@ if [[ -z "$EXPLICIT_DIR" && "$SCOPE" == "user" && "$IS_WSL" -eq 1 && "$NO_WINDOW
         [[ -d "$WIN_HOME/.copilot" ]] && WIN_CLIENTS+=(copilot)
         ;;
     esac
-    for c in "${WIN_CLIENTS[@]}"; do
+    for c in ${WIN_CLIENTS[@]+"${WIN_CLIENTS[@]}"}; do
       WIN_TARGETS+=("$WIN_HOME/.$c/skills/wgm")
     done
     if [[ "$NO_AGENTS" -eq 0 ]]; then
-      collect_agent_targets "$WIN_HOME" user "${WIN_CLIENTS[@]}"
+      collect_agent_targets "$WIN_HOME" user ${WIN_CLIENTS[@]+"${WIN_CLIENTS[@]}"}
     fi
   else
     WIN_UNRESOLVED=1

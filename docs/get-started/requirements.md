@@ -26,7 +26,7 @@ that record in [`compatibility/harnesses.json`](../../compatibility/harnesses.js
 |---|---|---|
 | `Verified` | wgm has been run here end to end, with the evidence recorded | Copilot CLI |
 | `Expected` | The vendor documents skill discovery and a non-interactive mode; wgm has not been run here | Claude Code, OpenAI Codex CLI, Gemini CLI, Cursor CLI, OpenCode |
-| `Degraded` | Runs, but a named capability is missing and wgm falls back | Pi (no subagent primitive), Aider (no skill discovery — pass `--read` the skill path) |
+| `Degraded` | Runs, but a named capability is missing and wgm falls back | Pi and Otto (no subagent primitive), Aider (no skill discovery — pass `--read` the skill path) |
 | `Unknown` | No reliable evidence either way | Windsurf |
 
 Skills directories the installers write into:
@@ -35,6 +35,7 @@ Skills directories the installers write into:
 |---|---|
 | Copilot CLI | `~/.copilot/skills/` |
 | Claude Code | `~/.claude/skills/` |
+| Otto | `~/.otto/skills/` |
 | VS Code agent mode, and other `.agents` clients | `~/.agents/skills/` |
 
 **Note:** The installers detect which of these exist and install into each. You do not have to
@@ -61,7 +62,7 @@ export WGM_AGENT='codex exec'
 
 The first is `Verified`; the rest are the vendors' documented non-interactive contracts, which wgm
 has not executed. Other harnesses publish one too — `gemini -p`, `agent -p` (Cursor),
-`opencode run`, `pi -p`, `aider --message` — with the same caveat and their sources recorded in
+`opencode run`, `pi -p`, `otto -p`, `aider --message` — with the same caveat and their sources recorded in
 [harness portability](../../references/harness-portability.md). Check the flags against your
 installed version before letting a loop run unattended.
 

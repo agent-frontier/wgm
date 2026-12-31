@@ -193,6 +193,29 @@ esac
   }
   else { Bad 'F3 expected matching companion names and complete user-scope uninstall' }
 
+  # ---- F4: Otto reads user skills from its own home only ----
+  $sandboxOtto = Join-Path $work 'homeOtto'
+  New-Item -ItemType Directory -Force -Path (Join-Path $sandboxOtto '.otto') | Out-Null
+  $env:HOME = $sandboxOtto
+  $env:USERPROFILE = $sandboxOtto
+  try {
+    & pwsh -NoProfile -File $installPs -NoWsl -User -Client all *> $null
+    $skipped = -not (Test-Path (Join-Path $sandboxOtto '.otto/skills'))
+    & pwsh -NoProfile -File $installPs -NoWsl -User -Client otto *> $null
+    $named = (Test-Path (Join-Path $sandboxOtto '.otto/skills/wgm/SKILL.md')) -and
+      -not (Test-Path (Join-Path $sandboxOtto '.otto/agents'))
+    $env:OTTO_HOME = Join-Path $work 'ottoMoved'
+    & pwsh -NoProfile -File $installPs -NoWsl -User -Client otto *> $null
+    $moved = Test-Path (Join-Path $env:OTTO_HOME 'skills/wgm/SKILL.md')
+  }
+  finally {
+    $env:OTTO_HOME = $null
+    $env:HOME = $savedHome
+    $env:USERPROFILE = $savedUserProfile
+  }
+  if ($skipped -and $named -and $moved) { Ok 'F4 a native install includes Otto only when named, and OTTO_HOME moves it' }
+  else { Bad 'F4 expected Otto only with -Client otto, in ~/.otto/skills or $OTTO_HOME/skills' }
+
   # ---- G: role-agent adapters land in the host dirs that are actually scanned ----
   # The canonical .github/agents tree used to be copied inside SKILLS_DIR/wgm, where no host looks.
   # These checks pin the real scan paths, the opt-out, and the marker-proved ownership rule.

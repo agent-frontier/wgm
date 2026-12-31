@@ -24,7 +24,7 @@ scripts/install.ps1 [PARAMETERS]
 |---|---|---|---|
 | `--user` | `-User` (implied) | **default** | Install into your home directory, available in every project. |
 | `--project` | `-Project` | — | Install into the current project only. |
-| `--client NAME` | `-Client NAME` | `auto` | `agents`, `claude`, `copilot`, `all`, or `auto`. `auto` = `agents` plus any client whose home directory exists. |
+| `--client NAME` | `-Client NAME` | `auto` | `agents`, `claude`, `copilot`, `otto`, `all`, or `auto`. `auto` = `agents` plus any client whose home directory exists. On native Windows, `all` and `auto` leave out `otto`, which runs in WSL. |
 | `--dir PATH` | `-Dir PATH` | — | Install into `PATH/wgm` explicitly. Overrides scope and client. Skill only: a bare path names no host, so no agent directory is guessed. |
 | `--method M` | `-Method M` | `copy` | `copy` or `symlink`. |
 | `--dry-run` | `-DryRun` | off | Print what would happen; change nothing. |
@@ -48,7 +48,9 @@ The resolved skill target is always `SKILLS_DIR/wgm`, with companions as sibling
 | User, `agents` | `~/.agents/skills/wgm` |
 | User, `claude` | `~/.claude/skills/wgm` |
 | User, `copilot` | `~/.copilot/skills/wgm` |
+| User, `otto` | `~/.otto/skills/wgm`, or `$OTTO_HOME/skills/wgm` |
 | Project | `./.agents/skills/wgm` and `./.claude/skills/wgm` |
+| Project, `--client otto` alone | `./.otto/skills/wgm` (otherwise Otto reads `./.agents/skills/wgm`) |
 | Companions | `SKILLS_DIR/teach-me`, `SKILLS_DIR/quiz-me`, `SKILLS_DIR/rugged` |
 
 **Note:** The directory name must be exactly `wgm`, because it has to match the `name:` field in
@@ -74,6 +76,7 @@ actually scan:
 | `claude` | user | `~/.claude/agents` | `wgm-*.md`, `name: wgm-…` |
 | `claude` | project | `.claude/agents` | `wgm-*.md`, `name: wgm-…` |
 | `agents` | either | none — no adapter exists | The Agent Skills standard defines skills, not subagents |
+| `otto` | either | none — no adapter exists | Otto has no subagents; see [running wgm on Otto](../../references/otto.md) |
 
 Three rules keep this honest:
 

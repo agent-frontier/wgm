@@ -16,8 +16,9 @@
   Install into the current project: .\.agents\skills\wgm (+ .\.claude).
 
 .PARAMETER Client
-  agents | claude | copilot | all | auto (default: auto). auto = agents + any client whose home dir
-  exists (~\.claude, ~\.copilot). all = agents + claude + copilot.
+  agents | claude | copilot | otto | all | auto (default: auto). auto = agents + any client whose home dir
+  exists (~\.claude, ~\.copilot). all = agents + claude + copilot. Otto runs in WSL, not natively, so a
+  native install includes it only when named; delegated to WSL, auto and all cover it there.
 
 .PARAMETER Dir
   Install into <Dir>\wgm explicitly (overrides -User/-Project/-Client). Skill only: a bare path
@@ -86,7 +87,7 @@
 param(
   [switch]$User,
   [switch]$Project,
-  [ValidateSet('agents', 'claude', 'copilot', 'all', 'auto')]
+  [ValidateSet('agents', 'claude', 'copilot', 'otto', 'all', 'auto')]
   [string]$Client = 'auto',
   [string]$Dir,
   [ValidateSet('copy', 'symlink')]
@@ -272,10 +273,13 @@ if (-not $srcDir -and -not $Uninstall) {
 $homeDir = if ($env:USERPROFILE) { $env:USERPROFILE } elseif ($HOME) { $HOME } else { (Resolve-Path '~').Path }
 
 # ----- resolve client list --------------------------------------------------
+# Otto keeps its files in ~\.otto unless OTTO_HOME moves them, and reads user skills from there only.
+$ottoDir = if ($env:OTTO_HOME) { $env:OTTO_HOME } else { Join-Path $homeDir '.otto' }
 $clients = switch ($Client) {
   'agents' { @('agents') }
   'claude' { @('claude') }
   'copilot' { @('copilot') }
+  'otto' { @('otto') }
   'all' { @('agents', 'claude', 'copilot') }
   'auto' {
     $list = [System.Collections.Generic.List[string]]::new()
@@ -296,6 +300,11 @@ else {
   foreach ($c in $clients) {
     if ($scope -eq 'project' -and $c -eq 'copilot') {
       Write-Warning "Copilot CLI has no project-level skills dir; .agents/skills covers it - skipping copilot for -Project."
+      continue
+    }
+    if ($c -eq 'otto') {
+      if ($scope -eq 'user') { $targets.Add((Join-Path $ottoDir 'skills' 'wgm')) }
+      else { $targets.Add((Join-Path $base '.otto' 'skills' 'wgm')) }
       continue
     }
     $targets.Add((Join-Path $base ".$c" 'skills' 'wgm'))

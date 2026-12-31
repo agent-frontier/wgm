@@ -67,6 +67,7 @@ any disagreement, and the gate fails if an entry here is deleted from it.
 | Gemini CLI | `Expected` | `~/.gemini/skills/`, `~/.agents/skills/`, `.agents/skills/` | `gemini -p "…"` | unknown | needed |
 | Cursor CLI | `Expected` | `.agents/skills/`, `.cursor/skills/`, user equivalents | `agent -p "…"` | native, unwired | needed |
 | OpenCode | `Expected` | `.opencode/skills/`, `~/.config/opencode/skills/`, `~/.agents/skills/` | `opencode run "…"` | native, unwired | needed |
+| Otto | `Degraded` | `~/.otto/skills/`, repo `.agents/skills/`, `.otto/skills/` | `otto -p "…"` | **none — by design** | kernel only ([separate `otto -p` reviewers](otto.md)) |
 | Pi | `Degraded` | `~/.pi/agent/skills/`, `~/.agents/skills/`, `.pi/skills/`, `.agents/skills/` | `pi -p "…"` (verified on Linux) | **none — by design** | needed |
 | Aider | `Degraded` | none documented | `aider --message "…" --yes-always` | none | needed (explicit `--read`) |
 | Windsurf (Cascade) | `Unknown` | `~/.agents/skills/`, `~/.codeium/windsurf/skills/` | none corroborated | unknown | unknown |

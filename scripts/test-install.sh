@@ -18,6 +18,7 @@
 #   T15 role adapters        -> selecting a host client also installs its role agents (+ receipt).
 #   T16 --no-agents          -> the skill installs, the adapters do not.
 #   T17 adapter ownership    -> a foreign file sharing a wgm role name is not stamped, claimed, or removed.
+#   T18 Otto client          -> detected, $OTTO_HOME honoured, no agent dir, project scope, uninstall.
 #
 # Testing/advanced override seams honoured by install.sh:
 #   WGM_FORCE_WSL=0|1      force the WSL detection result (so we can simulate non-WSL on a WSL host).
@@ -43,6 +44,8 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/wgm-test.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 # An operator override must not turn a simulated unresolved-Windows case into a real installation.
 unset WGM_WINDOWS_HOME
+# $OTTO_HOME outranks HOME for Otto, so an operator's own value would escape the throwaway homes below.
+unset OTTO_HOME
 
 # The installers intentionally copy their source tree. Prepare a disposable copy of the actual
 # tracked working-tree files first, so these tests never read/copy ignored private state, sibling
@@ -272,6 +275,68 @@ if [[ "$t17_claimed" -eq 0 ]] \
   ok "T17 a foreign file sharing a wgm role name is never stamped, claimed, or removed"
 else
   bad "T17 the installer adopted a foreign agent file in $c_dir"
+fi
+
+# ---- T18: Otto reads user skills from its own home only ---------------------------
+# ~/.agents/skills is invisible to Otto at user scope, so a missed detection means no wgm at all there.
+o_home="$WORK/t18"; mkdir -p "$o_home/.otto"
+HOME="$o_home" WGM_FORCE_WSL=0 bash "$INSTALL" --user >/dev/null 2>&1
+if [[ -f "$o_home/.otto/skills/$WGM/SKILL.md" && -f "$o_home/.otto/skills/rugged/SKILL.md" \
+   && -f "$o_home/$SUB/SKILL.md" && ! -e "$o_home/.otto/agents" ]]; then
+  ok "T18 auto detects ~/.otto, installs wgm and companions there, and invents no agent directory"
+else
+  bad "T18 auto did not install wgm into an existing ~/.otto (or created an agent directory)"
+fi
+
+n_home="$WORK/t18-none"; mkdir -p "$n_home"
+HOME="$n_home" WGM_FORCE_WSL=0 bash "$INSTALL" --user >/dev/null 2>&1
+if [[ -f "$n_home/$SUB/SKILL.md" && ! -e "$n_home/.otto" ]]; then
+  ok "T18 auto leaves a home without Otto alone"
+else
+  bad "T18 auto created ~/.otto for somebody who does not use Otto"
+fi
+
+HOME="$n_home" OTTO_HOME="$WORK/t18-moved/" WGM_FORCE_WSL=0 bash "$INSTALL" --user --client otto >/dev/null 2>&1
+if [[ -f "$WORK/t18-moved/skills/$WGM/SKILL.md" && ! -e "$n_home/.otto" ]]; then
+  ok "T18 OTTO_HOME moves the Otto target"
+else
+  bad "T18 --client otto ignored OTTO_HOME"
+fi
+
+# A link somebody made by hand is replaced by a copy; what it pointed at must survive.
+l_home="$WORK/t18-link"; mkdir -p "$l_home/.otto/skills" "$l_home/.agents/skills"
+HOME="$l_home" WGM_FORCE_WSL=0 bash "$INSTALL" --user --client agents >/dev/null 2>&1
+ln -s "../../.agents/skills/$WGM" "$l_home/.otto/skills/$WGM"
+HOME="$l_home" WGM_FORCE_WSL=0 bash "$INSTALL" --user --client otto >/dev/null 2>&1
+if [[ ! -L "$l_home/.otto/skills/$WGM" && -f "$l_home/.otto/skills/$WGM/SKILL.md" && -f "$l_home/$SUB/SKILL.md" ]]; then
+  ok "T18 a hand-made link is refreshed without touching the install it pointed at"
+else
+  bad "T18 refreshing a linked Otto install damaged the link target or left the link"
+fi
+
+w_home="$WORK/t18-win"; mkdir -p "$w_home/.otto"
+out="$(HOME="$n_home" WGM_FORCE_WSL=1 bash "$INSTALL" --user --client otto --windows-home "$w_home" --dry-run 2>&1)"; rc=$?
+if [[ "$rc" -eq 0 ]] && contains "$out" "$n_home/.otto/skills/$WGM" && ! contains "$out" "$w_home/.otto"; then
+  ok "T18 WSL does not mirror Otto into the Windows home, where Otto does not run"
+else
+  bad "T18 WSL mirrored Otto into the Windows home (rc=$rc)"
+fi
+
+p_dir="$WORK/t18-proj"; q_dir="$WORK/t18-proj-otto"; mkdir -p "$p_dir" "$q_dir"
+(cd "$p_dir" && HOME="$o_home" WGM_FORCE_WSL=0 bash "$INSTALL" --project >/dev/null 2>&1)
+(cd "$q_dir" && HOME="$o_home" WGM_FORCE_WSL=0 bash "$INSTALL" --project --client otto >/dev/null 2>&1)
+if [[ -f "$p_dir/$SUB/SKILL.md" && ! -e "$p_dir/.otto" && -f "$q_dir/.otto/skills/$WGM/SKILL.md" ]]; then
+  ok "T18 project scope shares .agents/skills with Otto unless Otto alone is asked for"
+else
+  bad "T18 project-scope Otto target is wrong"
+fi
+
+HOME="$o_home" WGM_FORCE_WSL=0 bash "$INSTALL" --user --client otto --uninstall >/dev/null 2>&1
+if [[ ! -e "$o_home/.otto/skills/$WGM" && ! -e "$o_home/.otto/skills/rugged" && -d "$o_home/.otto" \
+   && -f "$o_home/$SUB/SKILL.md" ]]; then
+  ok "T18 uninstall removes the Otto copy only"
+else
+  bad "T18 uninstall left the Otto copy, or removed more than it"
 fi
 
 echo ""

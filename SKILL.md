@@ -184,7 +184,7 @@ retain superseded verdicts only as dated history, never as a second current verd
 5. Decide loop mode — **prefer Ralph-full whenever it is practically invocable**:
    - **Ralph-full (preferred default)**: genuinely fresh context per iteration is the purer, stronger
      form of the technique — reach for it whenever a non-interactive agent invocation is available
-     (an operator-set `WGM_AGENT`, or a known CLI — `copilot`, `claude`, `codex`, `aider` — on `PATH`
+     (an operator-set `WGM_AGENT`, or a known CLI — `copilot`, `claude`, `codex`, `otto`, `aider` — on `PATH`
      with a print/non-interactive mode). Run the bundled loop runner (`scripts/loop.sh` **inside this
      skill's own directory**, the base dir this `SKILL.md` loads from) **from the target project's
      root**, or restart with a clean context between iterations. For a locally sandboxed, disk-
@@ -472,7 +472,7 @@ scoring** (`references/scoring.md`) — but deterministic checks remain the hard
   repurposing frugal/main escalation as a context-size tier.
 - `references/subagents.md` — the twelve role-specialized subagents (griller · implementer ·
   two-stage review · validator · diagnostician · the five-role docs-audit swarm · `wgm-hermes`, the
-  hive courier) and how the Loop dispatches them ("swarm" mode).
+  hive courier) and how the Loop dispatches them ("swarm" mode). On Otto, read `references/otto.md` too.
 - `references/docs-audit.md` — the mandatory docs-audit paper trail: four dev/PM personas plus a
   technical-writer consolidator, Agent-vs-Operator action classification, and artifact placement.
 - `references/issue-intake.md` — backlog discovery from a project's own GitHub Issues, tracker-

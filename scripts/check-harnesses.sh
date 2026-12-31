@@ -64,7 +64,7 @@ fi
 
 # Every harness wgm makes a public claim about. Deleting one is drift, not a fix: an entry that has
 # become inconvenient (a Degraded host, an Unknown one) is exactly the entry a reader needs.
-REQUIRED_IDS='["aider","claude-code","codex-cli","copilot-cli","cursor","gemini-cli","opencode","pi","windsurf"]'
+REQUIRED_IDS='["aider","claude-code","codex-cli","copilot-cli","cursor","gemini-cli","opencode","otto","pi","windsurf"]'
 
 read -r -d '' JQ_PROGRAM <<'JQ'
 def ne: type == "string" and (length > 0);
