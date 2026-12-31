@@ -470,7 +470,9 @@ stop_fixture() {
 PWSH_TIMEOUT=()
 PWSH_HARD_TIMEOUT="$((TIMEOUT * 3 + PWSH_STARTUP_ALLOWANCE))"
 if command -v timeout >/dev/null 2>&1 && timeout --version 2>/dev/null | head -n1 | grep -qi 'coreutils'; then
-  PWSH_TIMEOUT=(timeout --preserve-status -k 5 "$PWSH_HARD_TIMEOUT")
+  # No --preserve-status: with -k, uutils coreutils 0.10 (Ubuntu 26.04's `timeout`) then returns the bare
+  # signal number (15) instead of 143, and a timeout is no longer recognizable. Without it both say 124.
+  PWSH_TIMEOUT=(timeout -k 5 "$PWSH_HARD_TIMEOUT")
   note "probe hard timeout: ${PWSH_HARD_TIMEOUT}s = 3 network operations x --timeout=${TIMEOUT}s + pwsh-startup-allowance=${PWSH_STARTUP_ALLOWANCE}s (Windows PowerShell/interop/AV cold start)"
 else
   note "note: GNU timeout not available — falling back to the probe's own cooperative bound (-TimeoutSec $TIMEOUT per network operation, applied to the page, the asset, and the WebSocket). Install coreutils for a hard wall-clock kill."
@@ -523,8 +525,8 @@ probe_windows() {  # $1=leg $2=via-label $3=host $4=port $5=websocket(0|1) $6=re
   fi
 
   # A killed probe produces no output, which would otherwise look exactly like "not a Windows
-  # process". Say what actually happened: 124 is GNU timeout's own status, 137/143 are the kill
-  # signals it forwards with --preserve-status.
+  # process". Say what actually happened: 124 is timeout's own status, 137 means it had to
+  # send KILL, and 143 is a probe that something else terminated.
   if [[ "$rc" -eq 124 || "$rc" -eq 137 || "$rc" -eq 143 ]]; then
     fail "probe for $leg ($via) $url TIMED OUT (rc=$rc) — the Windows interop path did not answer within the harness bound. This is a timeout, NOT evidence that the process was non-Windows."
     FAILED=1
