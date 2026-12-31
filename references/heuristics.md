@@ -91,6 +91,16 @@ date and result in the audit report.
   `references/artifacts.md`.
 
 ## Loop discipline
+- **Heuristic:** launch long gates in their own session with stdin detached and a persistent log; poll
+  briefly; treat an interrupted wait as unknown and never restart a live run.
+  **Why:** interrupting the tool call killed background jobs in the shell's process group.
+  **Provenance:** `[learn]` issue #180. **Landed in:** `references/ralph-loop.md`.
+- **Heuristic:** separate `grep -c` no-match exit status (`|| true`) from its count output in shell
+  progress counters, and regression-test `0`, `1`, and multiple completed tasks explicitly.
+  **Why:** with zero matches `grep -c` prints `0` and exits `1`, so `grep -c ... || echo 0` emits
+  two lines (`0\n0`) that break numeric comparisons with an arithmetic syntax error even when the
+  runner itself exits `0`. **Provenance:** `[learn]` issue #140. **Landed in:** `scripts/loop.sh` ·
+  `scripts/test-loop.sh` · `references/ralph-loop.md`.
 - **Heuristic:** verify historical intent (`git log -p -S "<symbol>"`) before calling an absence,
   omitted fallback, or isolated boundary a bug, and fix the producing boundary once rather than
   adding downstream consumer repair shims.
@@ -225,6 +235,76 @@ date and result in the audit report.
   **Provenance:** Ralph loop. **Landed in:** `SKILL.md` Iteration-exit gate.
 
 ## Backpressure
+- **Heuristic:** on one unenforced documented promise, enumerate the whole list and add one
+  representative fixture per promise on raw data; keep prose and rule one-to-one.
+  **Why:** single-case fixes earned one review round per mismatch.
+  **Provenance:** `[learn]` issue #179. **Landed in:** `references/ralph-loop.md`.
+- **Heuristic:** validate a release/installer helper against the artifact format of the tool
+  version it installs, not only the configured version string: inspect canonical asset names and
+  the signature verification path, pin a compatible helper revision, never bypass signature
+  checks, preserve the failed release, and require a real workflow rerun; source-only approval is
+  not release proof.
+  **Why:** an older installer can request a detached-signature asset a modern tool no longer
+  publishes while source tests and ordinary CI stay green.
+  **Provenance:** `[learn]` issue #177. **Landed in:** `references/ralph-loop.md`.
+- **Heuristic:** build valid retained input so the next operation exceeds the documented capacity
+  bound by exactly one byte; a record-multiple (aligned) fill is not enough. Assert output size and
+  retained-generation bytes, kill a raised-limit mutant, and count compilation failures separately
+  from assertion kills.
+  **Why:** an aligned fill passes while a small limit increase survives.
+  **Provenance:** `[learn]` issue #173. **Landed in:** `references/ralph-loop.md`.
+- **Heuristic:** propagate overflow and end-of-stream state from the capture boundary to the completion gate and reject when evidence was lost.
+  **Why:** a retained tail can look like success while the failure prefix was discarded.
+  **Provenance:** `[learn]` issue #172. **Landed in:** `references/ralph-loop.md`.
+- **Heuristic:** launch the process under test with SIGINT reset to default and assert the disposition; use SIGTERM otherwise.
+  **Why:** background jobs start with SIGINT ignored and bash cannot trap it.
+  **Provenance:** `[learn]` issue #167. **Landed in:** `references/hard-to-test-domains.md`.
+- **Heuristic:** match the CI runner's observed ShellCheck version locally (from the CI log or the
+  runner image's package list), reproduce with that exact release, and annotate indirect
+  invocations. Call it a pin only where a pin exists.
+  **Why:** newer local ShellCheck can be silent where CI fails with SC2317.
+  **Provenance:** `[learn]` issue #166; corrected by docs-audit A7. **Landed in:** `references/ralph-loop.md`.
+- **Heuristic:** test latency longer than the poll interval; use monotonic last-applied ordering and a bounded in-flight window.
+  **Why:** discarding all responses once a newer request starts starves progress.
+  **Provenance:** `[learn]` issue #162. **Landed in:** `references/hard-to-test-domains.md`.
+- **Heuristic:** probe the actual target before adopting an installed validation script, and preserve the original failure as origin evidence.
+  **Why:** installed scripts can bind to their own distribution root.
+  **Provenance:** `[learn]` issue #161. **Landed in:** `references/ralph-loop.md`.
+- **Heuristic:** verify helper binaries and dynamic data in the shipped non-root runtime and assert the packaged check executed; keep execution separate from detection yield.
+  **Why:** a zero-result scan can mean zero checks ran.
+  **Provenance:** `[learn]` issue #160. **Landed in:** `references/ralph-loop.md`.
+- **Heuristic:** grep the real `--help` for every flag a publish script passes, with a bogus-flag counterfactual.
+  **Why:** fake executables on PATH cannot see flag drift.
+  **Provenance:** `[learn]` issue #158. **Landed in:** `references/ralph-loop.md`.
+- **Heuristic:** make process and state inspection tri-state (exit 1 absent, 0 alive, other uninspectable) and use a bracket pattern against self-match.
+  **Why:** `! pgrep` and empty-output checks read a failed probe as clean.
+  **Provenance:** `[learn]` issue #157. **Landed in:** `references/ralph-loop.md`.
+- **Heuristic:** keep a whole-repo gate from rewriting tracked dependency manifests (prefer stdlib
+  over a direct use of an indirect-only dependency) and run it with an isolated `HOME` whose
+  prerequisite paths point only at verified read-only copies (never an operator checkout or the
+  real HOME), so tool tests cannot read credentials or leave untracked artifacts.
+  **Why:** `go fmt`/`go vet` can rewrite `go.mod`, and real-HOME tests leak or read operator state.
+  **Provenance:** `[learn]` issue #150. **Landed in:** `references/validation-env.md`.
+- **Heuristic:** require a nonempty fixture request through the actual entry point, observe the
+  underlying transport or action, and include an omitted-dispatch counterfactual; never label a
+  stub or empty-input test end-to-end.
+  **Why:** empty inputs and manually incremented counters go green without crossing the production
+  boundary.
+  **Provenance:** `[learn]` issue #146. **Landed in:** `references/ralph-loop.md`,
+  `.github/agents/wgm-quality-reviewer.agent.md`.
+- **Heuristic:** when isolating `HOME`, inventory HOME-relative companion repositories during
+  preflight and restore verified read-only copies inside the isolation; never copy credentials or
+  runtime state, never weaken the sandbox or assertions, re-run affected cases then the full gate.
+  **Why:** isolation can remove legitimate prerequisites, failing sandbox cases before their logic.
+  **Provenance:** `[learn]` issue #145. **Landed in:** `references/validation-env.md`.
+- **Heuristic:** make a validation container own its own lifetime (`--rm` plus an inner or engine
+  timeout, self-written log/exit status in a mounted results dir, dual `--cidfile` + stdout ID
+  capture, signal-shielded `EXIT` job join, and post-exit absence proof) instead of relying on
+  shell-trap cleanup alone.
+  **Why:** shell traps cannot survive `SIGKILL`, pre-registration signals, or `--rm` racing `--cidfile`
+  reads, and treating a container-runtime probe error as "container absent" hides leaked containers;
+  field-testing with mid-run `SIGKILL` proves self-cleanup. **Provenance:** `[learn]` issue #142.
+  **Landed in:** `references/validation-env.md` (Safety & footguns).
 - **Heuristic:** when validating native apps, CLIs, or desktop launchers, isolate `HOME`,
   `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, and app-specific data/update directories into a disposable
   `mktemp -d` scratch home, and use differential oracle harnesses (reference vs. candidate on
@@ -430,6 +510,29 @@ date and result in the audit report.
   **Provenance:** token-economy pass. **Landed in:** `references/artifacts.md` (Token economy).
 
 ## Review
+- **Heuristic:** execute a documented procedure's published block verbatim against hostile fixtures, with injection markers, a success control and an error-swallowing canary.
+  **Why:** rewriting a usage line hid a destructive defect in the published text.
+  **Provenance:** `[learn]` issue #169. **Landed in:** `references/docs-audit.md`.
+- **Heuristic:** encode fail-fast dependencies in published shell examples and test the exact fence with a forced prerequisite failure.
+  **Why:** STOP comments and final exit checks let downstream commands run.
+  **Provenance:** `[learn]` issue #164. **Landed in:** `references/docs-audit.md`.
+- **Heuristic:** dispatch `/rugged review` before reviewers declare PASS, or add a same-SHA confirmation pass.
+  **Why:** reviewers must not PASS without the ruggedness verdict in hand.
+  **Provenance:** `[learn]` issue #159. **Landed in:** `references/subagents.md`.
+- **Heuristic:** exclude holdouts from review artifacts, not just reviewer prompts; build role
+  inputs from explicit path allow-lists before materializing diffs, test that excluded paths never
+  appear, and on exposure preserve the incident and withhold blind satisfaction claims.
+  **Why:** a broad baseline diff can embed hidden scenarios in an otherwise read-only review.
+  **Provenance:** `[learn]` issue #149. **Landed in:** `references/scenarios.md`,
+  `references/subagents.md`.
+- **Heuristic:** keep any disposable `GIT_INDEX_FILE` used to snapshot an immutable review commit
+  command-scoped (or `unset GIT_INDEX_FILE` before dispatching child agents), and have reviewers
+  inspect the pinned commit SHA rather than repairing or resetting an unexpectedly dirty tree.
+  **Why:** exporting `GIT_INDEX_FILE` and deleting the temporary index leaks a missing/empty index
+  path into read-only reviewers, making `git status` and one-sided diffs report a fake dirty tree
+  and wasting review context. **Provenance:** `[learn]` issue #141. **Landed in:**
+  `references/subagents.md` (Dispatch points) · `.github/agents/wgm-spec-reviewer.agent.md` ·
+  `.github/agents/wgm-quality-reviewer.agent.md` · `adapters/claude/agents/`.
 - **Heuristic:** when reviewing a change that alters a signature, return value, event payload, or
   shared contract, grep and inspect connected callers outside the diff, require every finding to
   name a concrete trigger case ("no case, no finding"), and honor explicit `shortcut: <limit>,
@@ -494,6 +597,21 @@ date and result in the audit report.
   `references/docs-audit.md`, `references/subagents.md`, the docs-writer brief, and the report template.
 
 ## Comparative & hard-to-test scoring
+- **Heuristic:** require each validator blocker to cite an authored unconditional gate, a failing
+  deterministic check, or an independently substantiated correctness defect; classify weighted or
+  capped partial scores separately, and correct conflicting labels transparently without raising
+  scores, rewriting history, weakening assertions, or inventing evidence.
+  **Why:** an evidence-limited partial score was promoted to an unconditional stop although the
+  authored scoring set only an overall threshold and no per-scenario minimum.
+  **Provenance:** `[learn]` issue #151. **Landed in:** `references/scoring.md`,
+  `.github/agents/wgm-validator.agent.md`, `evals/evals.json`.
+- **Heuristic:** attribute harness-induced failures before reading a benchmark score: count harness
+  notices and refused tool attempts per run, keep the scored result strict, report checker-accepted
+  voided answers only as a labeled diagnostic, fix oversized tool output at its source, and point
+  the CLI temp dir at the private run directory.
+  **Why:** a harness substituted large tool results with a notice naming hidden tools, so the strict
+  foreign-tool rule voided most runs of the stronger model, and spill files leaked to the host.
+  **Provenance:** `[learn]` issue #147. **Landed in:** `references/evals.md`, `scripts/grade-evals.sh`.
 - **Heuristic:** set `GIT_CEILING_DIRECTORIES` to the throwaway sandbox in `grade-evals.sh` so a
   candidate agent cannot walk up into a parent repository's `git log` when `TMPDIR` sits inside a
   checkout, and interleave candidate/baseline trials across tasks.
@@ -576,6 +694,35 @@ date and result in the audit report.
   issue #35. **Landed in:** `references/hard-to-test-domains.md` (Web SEO / ranking).
 
 ## Swarm & parallelism
+- **Heuristic:** order acceptance gates by measured rejections per minute; overlap the slowest hard gate
+  in its own process group, cancel the group on any rejection, still require it green, and serialize
+  full suites across parallel acceptances.
+  **Why:** a late-running cheap review made every rejection first pay for a full suite.
+  **Provenance:** `[learn]` issue #178. **Landed in:** `references/ralph-loop.md`.
+- **Heuristic:** write audit dispatcher logs outside the guarded tree and rerun the complete audit; never waive or weaken the guard.
+  **Why:** a log inside the tree trips the repository-state guard.
+  **Provenance:** `[learn]` issue #171. **Landed in:** `references/subagents.md`.
+- **Heuristic:** fix stacked lanes one at a time and resolve divergence by the copy matching the lane report.
+  **Why:** concurrent amend and edit yields divergent copies and stale snapshots.
+  **Provenance:** `[learn]` issue #168. **Landed in:** `references/subagents.md`.
+- **Heuristic:** treat a denied delegated validation as blocked evidence, and rerun the exact check in an authorized context before changing product code.
+  **Why:** a source-only worker unable to execute a check says nothing about the product.
+  **Provenance:** `[learn]` issue #165. **Landed in:** `references/subagents.md`.
+- **Heuristic:** require `jj root` to equal the directory, else report uninspectable.
+  **Why:** jj resolves the parent repository, so a plain nested directory looks like a clean workspace.
+  **Provenance:** `[learn]` issue #156. **Landed in:** `references/subagents.md`.
+- **Heuristic:** rebase only when the parent differs; integrate twice and compare tip ids.
+  **Why:** a no-op rebase rewrites the commit id that reviews are bound to.
+  **Provenance:** `[learn]` issue #155. **Landed in:** `references/subagents.md`.
+- **Heuristic:** run `jj status` inside every lane workspace before integrating parallel lanes.
+  **Why:** an edit is recorded only when jj runs inside its workspace, so integration reads a stale tree.
+  **Provenance:** `[learn]` issue #154. **Landed in:** `references/subagents.md`.
+- **Heuristic:** keep a long wave's working directory (logs, prompts, review outputs) on a
+  persistent path from the start, never `/tmp`; copy evidence into the repository as produced and
+  re-execute rather than reconstruct lost evidence.
+  **Why:** a host temp cleaner deleted mid-wave review files, so earlier rounds could be cited only
+  from summaries and a judge withheld credit for the lost raw logs.
+  **Provenance:** `[learn]` issue #148. **Landed in:** `references/subagents.md`.
 - **Heuristic:** when partitioning parallel worktree streams, check symbol- and API-level intent
   (`replace`/`delete`/`rename` vs. `extend`/`call`) in addition to file ownership before coding.
   **Why:** two streams can touch completely disjoint files and still silently break each other at
